@@ -5,13 +5,7 @@ from pallm.schemas import GenerationRequest, GenerationResult
 
 
 class LLMClient:
-    """Class for communicating with an established server for LLM prompting.
-
-    Responsible for:
-        - Connecting to server's API.
-        - Sending generation requests.
-        - Returning generated text.
-    """
+    """Class for communicating with an established server for LLM prompting."""
 
     def __init__(self, base_url: str):
         self.client = OpenAI(base_url=base_url, api_key="local")
