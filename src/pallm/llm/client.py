@@ -1,13 +1,13 @@
 from openai import OpenAI
 from pydantic import BaseModel
 
-from pallm.schemas import GenerationRequest, GenerationResult
+from pallm.schemas import GenerationResult
 
 
 class LLMClient:
     """Class for communicating with an established server for LLM prompting."""
 
-    def __init__(self, model: str = "local-model", base_url: str | None = None, api_key: str | None = None) -> None:
+    def __init__(self, model: str = "local-model", base_url: str | None = None, api_key: str | None = "local") -> None:
         """Initialise OpenAI client.
 
         Args:
@@ -18,11 +18,13 @@ class LLMClient:
         self.model = model
         self.client = OpenAI(base_url=base_url, api_key=api_key)
 
-    def generate[T: BaseModel](self, request: GenerationRequest[T]) -> GenerationResult[T]:
+    def generate[T: BaseModel](self, instructions: str, input: str, output_format: type[T]) -> GenerationResult[T]:
         """Generate response from LLM.
 
         Args:
-            request: GenerationRequest object containing all the parameters to send to the client.
+            instructions: System message included in context.
+            input: text used to prompt LLM.
+            output_format: specified output format.
 
         Returns:
             LLM's response packaged into a GenerationResult object.
@@ -32,8 +34,8 @@ class LLMClient:
         """
         response = self.client.chat.completions.parse(
             model=self.model,
-            messages=[{"role": "system", "content": request.instructions}, {"role": "user", "content": request.input}],
-            response_format=request.format,
+            messages=[{"role": "system", "content": instructions}, {"role": "user", "content": input}],
+            response_format=output_format,
         )
         parsed = response.choices[0].message.parsed
         if parsed is None:

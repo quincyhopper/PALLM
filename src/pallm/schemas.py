@@ -4,15 +4,6 @@ from pydantic import BaseModel
 
 
 @dataclass(frozen=True)
-class GenerationRequest[T: BaseModel]:
-    """Dataclass containing all the parameters sent to the LLMClient for generation."""
-
-    instructions: str
-    input: str
-    format: type[T]
-
-
-@dataclass(frozen=True)
 class GenerationResult[T: BaseModel]:
     """Dataclass packaging the output of LLMClient.generate()."""
 

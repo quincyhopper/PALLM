@@ -3,7 +3,7 @@ from typing import Self
 from pydantic import BaseModel
 
 from pallm.llm.client import LLMClient
-from pallm.schemas import ClassifierFormat, ExpertFormat, GenerationRequest, GenerationResult
+from pallm.schemas import ClassifierFormat, ExpertFormat, GenerationResult
 
 
 class Agent[T: BaseModel]:
@@ -24,8 +24,7 @@ class Agent[T: BaseModel]:
         Returns:
             A GenerationResponse object containing the agent's output.
         """
-        request = GenerationRequest(instructions=self.instructions, input=text, format=self.output_format)
-        return self.client.generate(request)
+        return self.client.generate(self.instructions, text, self.output_format)
 
     @classmethod
     def from_config(
