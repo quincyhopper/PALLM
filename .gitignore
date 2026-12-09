@@ -11,3 +11,6 @@ wheels/
 
 # Local llama.cpp binaries
 src/pallm/resources/bin/
+
+# API keys
+.env

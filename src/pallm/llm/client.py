@@ -7,8 +7,16 @@ from pallm.schemas import GenerationRequest, GenerationResult
 class LLMClient:
     """Class for communicating with an established server for LLM prompting."""
 
-    def __init__(self, base_url: str):
-        self.client = OpenAI(base_url=base_url, api_key="local")
+    def __init__(self, model: str = "local-model", base_url: str | None = None, api_key: str | None = None) -> None:
+        """Initialise OpenAI client.
+
+        Args:
+            model: name of model. For local inference, use `"local-model"`.
+            base_url: URL of API server. For local inference, this is given by llama-server.
+            api_key: auth credentials for API server. For local inference, use `"local"`.
+        """
+        self.model = model
+        self.client = OpenAI(base_url=base_url, api_key=api_key)
 
     def generate[T: BaseModel](self, request: GenerationRequest[T]) -> GenerationResult[T]:
         """Generate response from LLM.
@@ -22,9 +30,12 @@ class LLMClient:
         Raises:
             ValueError: if response is None.
         """
-        response = self.client.responses.parse(
-            model="local-model", instructions=request.instructions, input=request.input, text_format=request.format
+        response = self.client.chat.completions.parse(
+            model=self.model,
+            messages=[{"role": "system", "content": request.instructions}, {"role": "user", "content": request.input}],
+            response_format=request.format,
         )
-        if response.output_parsed is None:
+        parsed = response.choices[0].message.parsed
+        if parsed is None:
             raise ValueError("Model returned no parsed output.")
-        return GenerationResult(output=response.output_parsed)
+        return GenerationResult(output=parsed)
