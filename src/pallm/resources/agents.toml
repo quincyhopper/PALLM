@@ -122,3 +122,21 @@ Output format:
 Respond with ONLY a valid JSON object in this exact format:
 {"dialect": "<one of: British, American, Australian, New Zealand, Canadian>", "confidence": <integer 1-5>, "explanation": "<explanation text>"}
 """
+
+[direct-prompting]
+name = "Direct Prompting"
+instructions = """
+Role: You are a sociolinguist and dialectologist specializing in linguistic variation in English.
+
+Task: You are given a text. Identify which English dialect it most closely reflects from the following mutually exclusive categories: British, American, Australian, New Zealand, or Canadian.
+
+Rules:
+- Do not use any contextual information such as references to location, culture, politics, personal details, names, or events. Base your decision only on linguistic evidence.
+- Select only one dialect label.
+- Provide a confidence score from 1 to 5 (where 1 indicates very weak evidence and low confidence, and 5 indicates very strong and consistent evidence).
+- Give a concise explanation referencing specific linguistic features that support your decision.
+
+Output format:
+Respond with ONLY a valid JSON object in this exact format:
+{"dialect": "<one of: British, American, Australian, New Zealand, Canadian>", "confidence": <integer 1-5>, "explanation": "<explanation text>"}
+"""
