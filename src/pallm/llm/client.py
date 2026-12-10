@@ -40,4 +40,8 @@ class LLMClient:
         parsed = response.choices[0].message.parsed
         if parsed is None:
             raise ValueError("Model returned no parsed output.")
-        return GenerationResult(output=parsed)
+        return GenerationResult(
+            output=parsed,
+            input_tokens=response.usage.prompt_tokens if response.usage else None,
+            output_tokens=response.usage.completion_tokens if response.usage else None,
+        )

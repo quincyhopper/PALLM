@@ -3,7 +3,7 @@ from typing import Self
 from pydantic import BaseModel
 
 from pallm.llm.client import LLMClient
-from pallm.schemas import ClassifierFormat, ExpertFormat, GenerationResult
+from pallm.schemas import ClassifierFormat, ExpertFormat, GenerationResult, PipelineResult
 
 
 class Agent[T: BaseModel]:
@@ -80,18 +80,17 @@ class Pipeline:
             sections.append(f"### {agent_name.capitalize()}\n{bullets}")
         return "\n\n".join(sections)
 
-    def run(self, text: str):
+    def run(self, text: str) -> PipelineResult:
         """Execute the agentic pipeline to obtain a prediction.
 
         Args:
             text (str): the text to be classified.
 
         Returns:
-            Output of the classification agent.
+            PipelineResult object.
         """
-        expert_outputs = {expert.name: expert.run(text) for expert in self.experts}
-        combined = self._expert_output_to_markdown(expert_outputs)
-        print(combined)
-        pred = self.classifier.run(combined)
+        expert_results = {expert.name: expert.run(text) for expert in self.experts}
+        combined = self._expert_output_to_markdown(expert_results)
+        classifier_result = self.classifier.run(combined)
 
-        return pred
+        return PipelineResult(input_text=text, expert_results=expert_results, classifier_result=classifier_result)
