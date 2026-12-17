@@ -1,5 +1,6 @@
 import os
 import shutil
+import socket
 import subprocess
 import time
 from pathlib import Path
@@ -35,6 +36,13 @@ def resolve_llama_server(server_bin: str | Path | None = None) -> Path:
         return Path(found)
 
     raise FileNotFoundError("Could not find llama-server binary")
+
+
+def find_free_port() -> int:
+    """Find a free port."""
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
+        s.bind(("127.0.0.1", 0))
+        return s.getsockname()[1]
 
 
 class LlamaServer:
