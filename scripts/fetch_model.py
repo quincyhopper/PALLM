@@ -18,7 +18,7 @@ def find_cached_model(hub_dir: Path, repo_id: str, pattern: str) -> list[Path]:
         Sorted list of matching file paths.
     """
     repo_dir = f"models--{repo_id.replace('/', '--')}"
-    return sorted(hub_dir.glob(f"{repo_dir}/snapshots/*/{pattern}"))
+    return sorted(hub_dir.glob(f"{repo_dir}/snapshots/**/{pattern}"))
 
 
 def parse_args() -> argparse.Namespace:

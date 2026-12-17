@@ -87,7 +87,7 @@ if __name__ == "__main__":
 
     # Load model
     hf_home = Path(os.environ.get("HF_HOME", Path.home() / "scratch" / ".cache" / "huggingface"))
-    matches = sorted((hf_home / "hub").glob("models--unsloth--Qwen4-35B-A3B-GGUF/snapshots/*/*Q4_K_M*.gguf"))
+    matches = sorted((hf_home / "hub").glob("models--unsloth--Qwen4-35B-A3B-GGUF/snapshots/**/*Q4_K_M*.gguf"))
     if not matches:
         raise FileNotFoundError(f"Model not found under {hf_home / 'hub'}")
     model_path = matches[0]
