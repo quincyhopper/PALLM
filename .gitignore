@@ -14,3 +14,8 @@ src/pallm/resources/bin/
 
 # API keys
 .env
+
+# Datasets
+*.txt
+*.csv
+*.xlsx
