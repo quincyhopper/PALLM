@@ -19,3 +19,4 @@ src/pallm/resources/bin/
 *.txt
 *.csv
 *.xlsx
+data/
