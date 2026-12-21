@@ -105,6 +105,7 @@ if __name__ == "__main__":
     with LlamaServer(
         model_path=model_path,
         port=find_free_port(),
+        startup_timeout=600.0,
         extra_args=["--reasoning", "off", "--ctx-size", "8192", "--parallel", "1"],
     ) as server:
         client = LLMClient(base_url=server.api_url)
