@@ -102,7 +102,11 @@ if __name__ == "__main__":
     df["redacted_text"] = ner.run_batch(df["text"].tolist())
     texts = df["redacted_text"].tolist()
 
-    with LlamaServer(model_path=model_path, port=find_free_port()) as server:
+    with LlamaServer(
+        model_path=model_path,
+        port=find_free_port(),
+        extra_args=["--reasoning", "off", "--ctx-size", "8192", "--parallel", "1"],
+    ) as server:
         client = LLMClient(base_url=server.api_url)
 
         # Direct prompting approach
