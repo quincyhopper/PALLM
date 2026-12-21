@@ -3,9 +3,9 @@ import shutil
 import socket
 import subprocess
 import time
+from http.client import HTTPException
 from pathlib import Path
 from types import TracebackType
-from urllib.error import HTTPError, URLError
 from urllib.request import urlopen
 
 
@@ -91,7 +91,7 @@ class LlamaServer:
         try:
             with urlopen(f"{self.base_url}/health", timeout=timeout) as response:
                 return response.status == 200
-        except URLError, HTTPError:
+        except OSError, HTTPException:
             return False
 
     def _build_command(self) -> list[str]:
