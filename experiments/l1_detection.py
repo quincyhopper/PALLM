@@ -102,11 +102,15 @@ if __name__ == "__main__":
     df["redacted_text"] = ner.run_batch(df["text"].tolist())
     texts = df["redacted_text"].tolist()
 
+    extra_args = ["--reasoning", "off", "--ctx-size", "8192", "--parallel", "1"]
+    if hasattr(os, "sched_getaffinity"):
+        extra_args.extend(["--threads", str(len(os.sched_getaffinity(0)))])
+
     with LlamaServer(
         model_path=model_path,
         port=find_free_port(),
         startup_timeout=600.0,
-        extra_args=["--reasoning", "off", "--ctx-size", "8192", "--parallel", "1"],
+        extra_args=extra_args,
     ) as server:
         client = LLMClient(base_url=server.api_url)
 
