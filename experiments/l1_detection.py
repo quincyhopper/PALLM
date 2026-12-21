@@ -86,11 +86,16 @@ if __name__ == "__main__":
         config = tomllib.load(f)
 
     # Load model
-    hf_home = Path(os.environ.get("HF_HOME", Path.home() / "scratch" / ".cache" / "huggingface"))
-    matches = sorted((hf_home / "hub").glob("models--unsloth--Qwen4-35B-A3B-GGUF/snapshots/**/*Q4_K_M*.gguf"))
+    hf_home = Path(os.environ.get("HF_HOME", Path.home() / ".cache" / "huggingface"))
+    matches = sorted(
+        p
+        for p in (hf_home / "hub").glob("models--unsloth--Qwen4-35B-A3B-GGUF/snapshots/**/*Q4_K_M*.gguf")
+        if "MTP" not in p.parts and not p.name.startswith(("dflash", "mmproj"))
+    )
     if not matches:
         raise FileNotFoundError(f"Model not found under {hf_home / 'hub'}")
     model_path = matches[0]
+    print(f"Using model: {model_path}", flush=True)
 
     df = load_data()
     ner = NER()

@@ -8,6 +8,7 @@ from huggingface_hub import snapshot_download
 
 REPO_ID = "unsloth/Qwen4-35B-A3B-GGUF"
 QUANT_PATTERN = "*Q4_K_M*.gguf"
+IGNORE_PATTERNS = ["MTP/*", "*dflash*", "*mmproj*"]
 DEFAULT_HF_HOME = Path.home() / ".cache" / "huggingface"
 
 
@@ -18,7 +19,11 @@ def find_cached_model(hub_dir: Path, repo_id: str, pattern: str) -> list[Path]:
         Sorted list of matching file paths.
     """
     repo_dir = f"models--{repo_id.replace('/', '--')}"
-    return sorted(hub_dir.glob(f"{repo_dir}/snapshots/**/{pattern}"))
+    return sorted(
+        p
+        for p in hub_dir.glob(f"{repo_dir}/snapshots/**/{pattern}")
+        if "MTP" not in p.parts and not p.name.startswith(("dflash", "mmproj"))
+    )
 
 
 def parse_args() -> argparse.Namespace:
@@ -50,7 +55,14 @@ def main() -> None:
         return
 
     print(f"Downloading {REPO_ID} ({QUANT_PATTERN}) to {hub_dir} ...")
-    snapshot_dir = Path(snapshot_download(repo_id=REPO_ID, allow_patterns=QUANT_PATTERN, cache_dir=hub_dir))
+    snapshot_dir = Path(
+        snapshot_download(
+            repo_id=REPO_ID,
+            allow_patterns=QUANT_PATTERN,
+            ignore_patterns=IGNORE_PATTERNS,
+            cache_dir=hub_dir,
+        )
+    )
     print(f"Downloaded to {snapshot_dir}")
 
 
