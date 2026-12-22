@@ -54,12 +54,12 @@ class ClassifierFormat(BaseModel):
 
     The format looks like:
         {
+            "explanation": "Explanation of decision...",
             "prediction": "British",
-            "confidence: 4,
-            "explanation": "Explanation of decision..."
+            "confidence: 4
         }
     """
 
+    explanation: str
     prediction: str
     confidence: int
-    explanation: str

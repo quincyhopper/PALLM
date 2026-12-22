@@ -304,7 +304,7 @@ Rules:
 
 Output format:
 Respond with ONLY a valid JSON object in this exact format:
-{"prediction": "<one of: native, non-native>", "confidence": <integer 1-5>, "explanation": "<explanation text>"}
+{"explanation": "<explanation text>", "prediction": "<one of: native, non-native>", "confidence": <integer 1-5>}
 """
 
 [direct-prompting]
@@ -322,5 +322,5 @@ Rules:
 
 Output format:
 Respond with ONLY a valid JSON object in this exact format:
-{"prediction": "<one of: native, non-native>", "confidence": <integer 1-5>, "explanation": "<explanation text>"}
+{"explanation": "<explanation text>", "prediction": "<one of: native, non-native>", "confidence": <integer 1-5>}
 """

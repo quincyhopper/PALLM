@@ -120,7 +120,7 @@ Rules:
 
 Output format:
 Respond with ONLY a valid JSON object in this exact format:
-{"dialect": "<one of: British, American, Australian, New Zealand, Canadian>", "confidence": <integer 1-5>, "explanation": "<explanation text>"}
+{"explanation": "<explanation text>", "dialect": "<one of: British, American, Australian, New Zealand, Canadian>", "confidence": <integer 1-5>}
 """
 
 [direct-prompting]
@@ -138,5 +138,5 @@ Rules:
 
 Output format:
 Respond with ONLY a valid JSON object in this exact format:
-{"dialect": "<one of: British, American, Australian, New Zealand, Canadian>", "confidence": <integer 1-5>, "explanation": "<explanation text>"}
+{"explanation": "<explanation text>", "dialect": "<one of: British, American, Australian, New Zealand, Canadian>", "confidence": <integer 1-5>}
 """
