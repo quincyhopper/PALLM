@@ -73,7 +73,8 @@ def save_results(df: pd.DataFrame, results: list[PipelineResult], output_path: P
             "total_output_tokens": result.total_output_tokens,
         }
         for expert_name, expert_result in result.expert_results.items():
-            row[expert_name] = json.dumps(expert_result.output.features, ensure_ascii=False)
+            row[f"{expert_name} (examples)"] = json.dumps(expert_result.output.examples, ensure_ascii=False)
+            row[f"{expert_name} (features)"] = json.dumps(expert_result.output.features, ensure_ascii=False)
         rows.append(row)
 
     output_path.parent.mkdir(parents=True, exist_ok=True)
