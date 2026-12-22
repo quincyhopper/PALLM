@@ -12,6 +12,7 @@ from pallm.preprocessing import NER
 from pallm.schemas import ClassifierFormat, ExpertFormat, PipelineResult
 
 SEED = 42
+PARALLEL_SLOTS = 8
 OUTPUT_DIR = Path("results/l1_detection")
 
 
@@ -32,33 +33,34 @@ def load_data() -> pd.DataFrame:
     return sample
 
 
-def run_direct(classifier: Agent[ClassifierFormat], texts: list[str]) -> list[PipelineResult]:
-    """Run the direct-prompting classifier and wrap each output in a PipelineResult.
+def run_direct(
+    classifier: Agent[ClassifierFormat],
+    texts: list[str],
+    max_workers: int = PARALLEL_SLOTS,
+) -> list[PipelineResult]:
+    """Run the direct-prompting classifier concurrently and wrap outputs in PipelineResult.
 
     Returns:
         List of PipelineResult objects with empty expert_results.
     """
-    results: list[PipelineResult] = []
-    total = len(texts)
-    for i, text in enumerate(texts, start=1):
-        print(f"[direct] {i}/{total}", flush=True)
-        classifier_result = classifier.run(text)
-        results.append(PipelineResult(input_text=text, expert_results={}, classifier_result=classifier_result))
-    return results
+    classifier_results = classifier.run_batch(texts, max_workers=max_workers, label="direct")
+    return [
+        PipelineResult(input_text=text, expert_results={}, classifier_result=result)
+        for text, result in zip(texts, classifier_results, strict=True)
+    ]
 
 
-def run_agentic(pipeline: Pipeline, texts: list[str]) -> list[PipelineResult]:
-    """Run the full expert-and-classifier pipeline on each text.
+def run_agentic(
+    pipeline: Pipeline,
+    texts: list[str],
+    max_workers: int = PARALLEL_SLOTS,
+) -> list[PipelineResult]:
+    """Run the full expert-and-classifier pipeline stage-by-stage across all texts.
 
     Returns:
         List of PipelineResult objects containing expert and classifier outputs.
     """
-    results: list[PipelineResult] = []
-    total = len(texts)
-    for i, text in enumerate(texts, start=1):
-        print(f"[agentic] {i}/{total}", flush=True)
-        results.append(pipeline.run(text))
-    return results
+    return pipeline.run_batch(texts, max_workers=max_workers)
 
 
 def save_results(df: pd.DataFrame, results: list[PipelineResult], output_path: Path) -> None:
@@ -103,7 +105,18 @@ if __name__ == "__main__":
     df["redacted_text"] = ner.run_batch(df["text"].tolist())
     texts = df["redacted_text"].tolist()
 
-    extra_args = ["--reasoning", "off", "--ctx-size", "8192", "--parallel", "1"]
+    extra_args = [
+        "--reasoning",
+        "off",
+        "--parallel",
+        str(PARALLEL_SLOTS),
+        "--kv-unified",
+        "--ctx-size",
+        "32768",
+        "--flash-attn",
+        "on",
+        "--cont-batching",
+    ]
     if hasattr(os, "sched_getaffinity"):
         extra_args.extend(["--threads", str(len(os.sched_getaffinity(0)))])
 

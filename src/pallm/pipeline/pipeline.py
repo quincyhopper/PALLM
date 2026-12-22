@@ -1,3 +1,5 @@
+from collections.abc import Sequence
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from typing import Self
 
 from pydantic import BaseModel
@@ -25,6 +27,40 @@ class Agent[T: BaseModel]:
             A GenerationResponse object containing the agent's output.
         """
         return self.client.generate(self.instructions, text, self.output_format)
+
+    def run_batch(
+        self,
+        texts: Sequence[str],
+        max_workers: int = 8,
+        label: str | None = None,
+    ) -> list[GenerationResult[T]]:
+        """Run this agent concurrently across a batch of texts while preserving order.
+
+        Args:
+            texts: sequence of texts to be analysed.
+            max_workers: maximum number of concurrent requests in flight.
+            label: optional progress label; defaults to the agent's name.
+
+        Returns:
+            List of GenerationResult objects in the exact order of `texts`.
+        """
+        total = len(texts)
+        if total == 0:
+            return []
+
+        results: list[GenerationResult[T] | None] = [None] * total
+        completed = 0
+        tag = label or self.name
+
+        with ThreadPoolExecutor(max_workers=max_workers) as executor:
+            future_to_idx = {executor.submit(self.run, text): idx for idx, text in enumerate(texts)}
+            for future in as_completed(future_to_idx):
+                idx = future_to_idx[future]
+                results[idx] = future.result()
+                completed += 1
+                print(f"[{tag}] {completed}/{total}", flush=True)
+
+        return [r for r in results if r is not None]
 
     @classmethod
     def from_config(
@@ -94,3 +130,36 @@ class Pipeline:
         classifier_result = self.classifier.run(combined)
 
         return PipelineResult(input_text=text, expert_results=expert_results, classifier_result=classifier_result)
+
+    def run_batch(self, texts: Sequence[str], max_workers: int = 8) -> list[PipelineResult]:
+        """Execute the agentic pipeline stage-by-stage across a batch of texts.
+
+        Runs each expert across all texts before advancing to the next expert so
+        the server retains one system prompt in KV cache per stage, then runs
+        the classifier across all combined expert markdown reports.
+
+        Args:
+            texts: sequence of texts to be classified.
+            max_workers: maximum number of concurrent requests per stage.
+
+        Returns:
+            List of PipelineResult objects in the exact order of `texts`.
+        """
+        per_expert_batches: dict[str, list[GenerationResult[ExpertFormat]]] = {
+            expert.name: expert.run_batch(texts, max_workers=max_workers) for expert in self.experts
+        }
+
+        per_text_experts: list[dict[str, GenerationResult[ExpertFormat]]] = [
+            {expert.name: per_expert_batches[expert.name][i] for expert in self.experts} for i in range(len(texts))
+        ]
+        combined_prompts = [self._expert_output_to_markdown(outputs) for outputs in per_text_experts]
+        classifier_results = self.classifier.run_batch(combined_prompts, max_workers=max_workers)
+
+        return [
+            PipelineResult(
+                input_text=text,
+                expert_results=expert_outputs,
+                classifier_result=classifier_result,
+            )
+            for text, expert_outputs, classifier_result in zip(texts, per_text_experts, classifier_results, strict=True)
+        ]
