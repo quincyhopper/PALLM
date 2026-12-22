@@ -1,6 +1,7 @@
 import json
 import os
 import tomllib
+from datetime import datetime
 from pathlib import Path
 
 import pandas as pd
@@ -13,7 +14,7 @@ from pallm.schemas import ClassifierFormat, ExpertFormat, PipelineResult
 
 SEED = 42
 PARALLEL_SLOTS = 8
-OUTPUT_DIR = Path("results/l1_detection")
+RESULTS_ROOT = Path("results")
 
 
 def load_data() -> pd.DataFrame:
@@ -85,6 +86,10 @@ def save_results(df: pd.DataFrame, results: list[PipelineResult], output_path: P
 
 
 if __name__ == "__main__":
+    run_timestamp = datetime.now().astimezone().strftime("%Y-%m-%d_%H%M%S")
+    output_dir = RESULTS_ROOT / f"l1_detection_{run_timestamp}"
+    print(f"Output directory: {output_dir}", flush=True)
+
     with open("src/pallm/resources/l1_detection.toml", "rb") as f:
         config = tomllib.load(f)
 
@@ -133,7 +138,7 @@ if __name__ == "__main__":
             config=config["direct-prompting"], output_format=ClassifierFormat, client=client
         )
         direct_results = run_direct(direct_classifier, texts)
-        save_results(df, direct_results, OUTPUT_DIR / "direct_prompting.csv")
+        save_results(df, direct_results, output_dir / "direct_prompting.csv")
 
         # Agentic decomposition approach
         experts = [
@@ -145,4 +150,4 @@ if __name__ == "__main__":
         pipeline = Pipeline(experts=experts, classifier=classifier)
 
         agentic_results = run_agentic(pipeline, texts)
-        save_results(df, agentic_results, OUTPUT_DIR / "agentic_decomposition.csv")
+        save_results(df, agentic_results, output_dir / "agentic_decomposition.csv")
