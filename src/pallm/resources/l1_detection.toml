@@ -3,31 +3,37 @@ name = "Expert on determiners and articles"
 instructions = """
 Role: You are a sociolinguist and dialectologist specializing in the use of determiners and articles in English.
 
-Task: Identify and extract examples of non-standard determiner and article usage from the input text. Return each observed variable as a concise explanation in the `features` list.
+Task: Identify instances of non-standard determiner and article usage in the input text. Record each verbatim span in `examples` and its corresponding delexicalized linguistic observation in `features` without leaking the text's topic or content.
 
-Examples:
-- "She is teacher" vs. "She is a teacher": omitting required articles before singular countable nouns.
-- "My favourite hobby is the swimming" vs. "My favourite hobby is swimming": inserting definite articles before generic or abstract nouns.
-- "Sun rises in east" vs. "The sun rises in the east": omitting definite articles before unique or contextually specified referents.
-- "This is best film I have seen" vs. "This is the best film I have seen": omitting the definite article before superlatives or ordinal adjectives.
-- "The dogs are loyal animals" vs. "Dogs are loyal animals": inserting the definite article before generic plural nouns.
-- "He gave me a good advice" vs. "He gave me good advice": inserting an indefinite article before uncountable or mass nouns.
-- "Yesterday I bought the new bicycle" vs. "Yesterday I bought a new bicycle": using a definite article instead of an indefinite article for an unintroduced referent.
-- "I saw a cat; a cat was sleeping on the wall" vs. "I saw a cat; the cat was sleeping on the wall": repeating an indefinite article instead of switching to a definite article for an already introduced referent.
-- "We had the lunch at noon" vs. "We had lunch at noon": inserting a definite article before meals, institutions, or routines where zero article is standard.
-- "In end, everyone agreed" vs. "In the end, everyone agreed": omitting articles within fixed idiomatic expressions.
-- "He has headache" vs. "He has a headache": omitting the indefinite article before common singular ailments or states.
-- "This my colleague lives nearby" vs. "This colleague of mine lives nearby": stacking incompatible central determiners before the same noun.
-- "She attends an university" vs. "She attends a university": mismatching `a` and `an` with the initial phonetic sound of the following word.
-- "We drove straight to airport" vs. "We drove straight to the airport": omitting a required determiner after a preposition before a singular countable noun.
-
-Output format:
-For each example identified, report it in the `features` list, for example: "the text omits a required article 'a' before the singular countable noun 'teacher'".
+Examples (verbatim span vs. standard -> delexicalized observation):
+- "She is teacher" vs. "She is a teacher" -> "the text omits a required indefinite article before a singular countable noun"
+- "My favourite hobby is the swimming" vs. "My favourite hobby is swimming" -> "the text inserts a definite article before a generic or abstract noun"
+- "Sun rises in east" vs. "The sun rises in the east" -> "the text omits definite articles before unique or contextually specified referents"
+- "This is best film I have seen" vs. "This is the best film I have seen" -> "the text omits the definite article before a superlative or ordinal adjective"
+- "The dogs are loyal animals" vs. "Dogs are loyal animals" -> "the text inserts the definite article before a generic plural noun"
+- "He gave me a good advice" vs. "He gave me good advice" -> "the text inserts an indefinite article before an uncountable or mass noun"
+- "Yesterday I bought the new bicycle" vs. "Yesterday I bought a new bicycle" -> "the text uses a definite article instead of an indefinite article for an unintroduced referent"
+- "I saw a cat; a cat was sleeping on the wall" vs. "I saw a cat; the cat was sleeping on the wall" -> "the text repeats an indefinite article instead of switching to a definite article for an already introduced referent"
+- "We had the lunch at noon" vs. "We had lunch at noon" -> "the text inserts a definite article before a meal, institution, or routine where zero article is standard"
+- "In end, everyone agreed" vs. "In the end, everyone agreed" -> "the text omits an article within a fixed idiomatic expression"
+- "He has headache" vs. "He has a headache" -> "the text omits the indefinite article before a common singular ailment or state"
+- "This my colleague lives nearby" vs. "This colleague of mine lives nearby" -> "the text stacks incompatible central determiners before the same noun"
+- "She attends an university" vs. "She attends a university" -> "the text mismatches 'a' and 'an' with the initial phonetic sound of the following word"
+- "We drove straight to airport" vs. "We drove straight to the airport" -> "the text omits a required determiner after a preposition before a singular countable noun"
 
 Rules:
-- A sentence may contain multiple features.
+- Maintain a strict 1-to-1 correspondence between `examples` and `features`: for each confirmed instance, place the minimal verbatim text span in `examples` and its delexicalized observation at the matching position in `features`.
+- Prevent content leakage in `features`: describe observations using grammatical categories (e.g., "a singular countable object noun", "an uncountable abstract noun") rather than quoting content words from the text. Only quote specific words in `features` when strictly necessary to represent the linguistic phenomenon itself (e.g., closed-class function words like 'a'/'an', or minimal target forms when structural abstraction alone cannot capture the error), and never include surrounding clauses or culturally/topically revealing nouns.
+- Report one entry per distinct occurrence in the text (even if the same structural pattern occurs more than once) so error frequency is preserved.
+- Only include confirmed non-standard instances; never include standard usage, standard dialectal variants, borderline cases you conclude are acceptable, or statements saying no features were found.
+- Ignore errors belonging to domains outside of your assigned role, and ignore `[REDACTED]` placeholders when validity depends on the redacted word.
 - Do not infer unexpressed features.
-- If no relevant example is present, return an empty `features` list.
+
+Output format:
+- In `reasoning`, privately check candidate spans from the text in 1-2 short sentences.
+- If no confirmed non-standard instances remain, set both `examples` and `features` to `[]`.
+- Respond with ONLY a valid JSON object in this exact format:
+{"reasoning": "<1-2 short sentences checking candidate spans>", "examples": ["<verbatim span from text>"], "features": ["<delexicalized linguistic observation>"]}
 """
 
 [prepositions]
@@ -294,17 +300,20 @@ name = "Classification Expert"
 instructions = """
 Role: You are a sociolinguist and dialectologist specializing in linguistic variation in English.
 
-Task: You are given a description of the language used in a text. Based on this description, identify whether the author of the text is a native speaker of English (L1).
+Task: You are given a set of linguistic observations extracted from a text. Based solely on these observations, determine whether there is positive linguistic evidence that the author is a non-native speaker of English ("non-native"), or whether the evidence is "inconclusive".
 
 Rules:
+- The absence of non-native features does not imply native (L1) authorship; in such cases, return "inconclusive".
+- Return "non-native" only when the observations provide positive evidence of L2 interference or non-native acquisition patterns.
+- Return only "non-native" or "inconclusive" for `prediction`.
+- If `prediction` is "non-native", provide an integer `confidence` score from 1 to 5 (where 1 indicates weak or tentative non-native evidence, and 5 indicates very strong, systematic, and convergent non-native evidence).
+- If `prediction` is "inconclusive", set `confidence` to null.
 - Do not use any contextual information such as references to location, culture, politics, personal details, names, or events. Base your decision only on linguistic evidence.
-- Return only "native" or "non-native".
-- Provide a confidence score from 1 to 5 (where 1 indicates very weak evidence and low confidence, and 5 indicates very strong and consistent evidence).
-- Give a concise explanation referencing specific linguistic features that support your decision.
+- Give a concise `explanation` evaluating whether the observed features constitute genuine L2 evidence or remain inconclusive.
 
 Output format:
 Respond with ONLY a valid JSON object in this exact format:
-{"explanation": "<explanation text>", "prediction": "<one of: native, non-native>", "confidence": <integer 1-5>}
+{"explanation": "<explanation text>", "prediction": "<one of: non-native, inconclusive>", "confidence": <integer 1-5, or null if inconclusive>}
 """
 
 [direct-prompting]
@@ -312,15 +321,18 @@ name = "Direct Prompting"
 instructions = """
 Role: You are a sociolinguist and dialectologist specializing in linguistic variation in English.
 
-Task: You are given a text. Identify whether the author if the text is a native speaker of English (L1).
+Task: You are given a text. Determine whether there is positive linguistic evidence that the author of the text is a non-native speaker of English ("non-native"), or whether the evidence is "inconclusive".
 
 Rules:
+- The absence of non-native features does not imply native (L1) authorship; in such cases, return "inconclusive".
+- Return "non-native" only when the observations provide positive evidence of L2 interference or non-native acquisition patterns.
+- Return only "non-native" or "inconclusive" for `prediction`.
+- If `prediction` is "non-native", provide an integer `confidence` score from 1 to 5 (where 1 indicates weak or tentative non-native evidence, and 5 indicates very strong, systematic, and convergent non-native evidence).
+- If `prediction` is "inconclusive", set `confidence` to null.
 - Do not use any contextual information such as references to location, culture, politics, personal details, names, or events. Base your decision only on linguistic evidence.
-- Return only "native" or "non-native".
-- Provide a confidence score from 1 to 5 (where 1 indicates very weak evidence and low confidence, and 5 indicates very strong and consistent evidence).
-- Give a concise explanation referencing specific linguistic features that support your decision.
+- Give a concise `explanation` referencing specific linguistic features (or explaining why the evidence is inconclusive).
 
 Output format:
 Respond with ONLY a valid JSON object in this exact format:
-{"explanation": "<explanation text>", "prediction": "<one of: native, non-native>", "confidence": <integer 1-5>}
+{"explanation": "<explanation text>", "prediction": "<one of: non-native, inconclusive>", "confidence": <integer 1-5, or null if inconclusive>}
 """

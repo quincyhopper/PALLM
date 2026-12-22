@@ -39,13 +39,18 @@ class ExpertFormat(BaseModel):
 
     The format looks like:
         {
+            "reasoning": "Brief check of candidate spans...",
+            "examples": [
+                "Verbatim span from text..."
+            ],
             "features": [
-            "Explanation of feature 1...",
-            "Explanation of feature 2...",
+                "Delexicalized description of feature..."
             ]
         }
     """
 
+    reasoning: str
+    examples: list[str]
     features: list[str]
 
 
@@ -55,11 +60,11 @@ class ClassifierFormat(BaseModel):
     The format looks like:
         {
             "explanation": "Explanation of decision...",
-            "prediction": "British",
-            "confidence: 4
+            "prediction": "non-native",
+            "confidence": 4
         }
     """
 
     explanation: str
     prediction: str
-    confidence: int
+    confidence: int | None
