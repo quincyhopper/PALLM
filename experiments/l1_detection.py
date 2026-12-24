@@ -121,6 +121,10 @@ if __name__ == "__main__":
         "--flash-attn",
         "on",
         "--cont-batching",
+        "--lazy-mode",
+        "off",
+        "--load-mode",
+        "none",
     ]
     if hasattr(os, "sched_getaffinity"):
         extra_args.extend(["--threads", str(len(os.sched_getaffinity(0)))])
